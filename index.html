@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>수의 기초 개념 1탄</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'Jua', sans-serif; background-color: #f0f8ff; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.screen { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hidden { display: none !important; }
+button { font-family: 'Jua', sans-serif; font-size: clamp(1rem, 3vw, 1.5rem); background: #4ecdc4; color: white; border: none; padding: 12px 24px; margin: 6px; border-radius: 20px; cursor: pointer; box-shadow: 0 5px 0 #3b9b95; }
+button:active { transform: translateY(3px); box-shadow: 0 2px 0 #3b9b95; }
+h1 { color: #1a535c; font-size: clamp(1.6rem, 5vw, 2.5rem); margin-bottom: 10px; }
+.menu-grid { display: flex; flex-direction: column; gap: 6px; width: 90%; max-width: 400px; }
+.menu-grid button { width: 100%; }
+
+/* ── 게임 1 ── */
+#g1-container { display: flex; width: 90%; max-width: 700px; height: 70%; max-height: 500px; background: white; border-radius: 30px; border: 5px solid #4ecdc4; overflow: hidden; }
+#g1-left { flex: 1; position: relative; border-right: 2px dashed #eee; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+#g1-right { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px; }
+#g1-number { font-size: clamp(5rem, 15vw, 8rem); position: absolute; left: 50%; transform: translateX(-50%); cursor: pointer; color: #1a535c; }
+#g1-dots { display: grid; grid-template-columns: repeat(5, clamp(24px, 6vw, 36px)); gap: clamp(4px, 1.5vw, 8px); justify-content: center; }
+.dot { width: clamp(24px, 6vw, 36px); height: clamp(24px, 6vw, 36px); background: #ff6b6b; border-radius: 50%; border: 2px solid white; animation: dotAppear 0.3s ease; }
+@keyframes dotAppear { 0%{ transform: scale(0); } 100%{ transform: scale(1); } }
+
+/* ── 게임 2 ── */
+.g2-container { width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+#g2-main-area { flex: 2; display: flex; width: 100%; }
+#g2-monster-zone { flex: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#g2-dot-zone { flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.5); padding: 10px; }
+#g2-dots { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+#g2-monster { font-size: clamp(6rem, 18vw, 10rem); transition: transform 0.3s; }
+#g2-monster.chomp { animation: chomp 0.3s ease; }
+@keyframes chomp { 0%,100%{ transform: scale(1); } 50%{ transform: scale(1.15) rotate(-5deg); } }
+#g2-target-num { font-size: clamp(2rem, 6vw, 3.5rem); background: white; padding: 0 16px; border-radius: 20px; border: 4px solid #4ecdc4; z-index: 10; margin-bottom: -15px; }
+#g2-food-area { flex: 1; background: #ffe66d; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; overflow: hidden; }
+.food { font-size: clamp(2rem, 6vw, 3rem); cursor: grab; user-select: none; touch-action: none; }
+.food.dragging { position: fixed; z-index: 999; pointer-events: none; }
+
+/* 꽃비 */
+.flower-rain { position: absolute; top: -60px; font-size: 2.5rem; animation: flowerFall linear forwards; pointer-events: none; z-index: 50; }
+@keyframes flowerFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+}
+
+/* ── 게임 3 ── */
+#game3 { background: linear-gradient(180deg, #e8f4fd 0%, #d0e8f7 40%, #a8d4ee 100%); }
+#g3-top { display: flex; flex-direction: column; align-items: center; margin-top: clamp(10px, 3vh, 20px); gap: 6px; z-index: 10; }
+#g3-card {
+  font-size: clamp(4rem, 12vw, 7rem); color: #1a535c; background: white;
+  border: 5px solid #3a86ff; border-radius: 20px;
+  padding: 2px 30px; box-shadow: 0 6px 0 #2a6bbf;
+  min-width: 80px; text-align: center; line-height: 1.2;
+}
+#g3-click-count {
+  font-size: clamp(1.5rem, 4vw, 2.5rem); color: #3a86ff; background: rgba(255,255,255,0.8);
+  padding: 4px 16px; border-radius: 14px; min-width: 50px; text-align: center;
+}
+#g3-scene { position: relative; width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; }
+#g3-sun {
+  position: absolute; top: 5px; font-size: clamp(5rem, 14vw, 8rem);
+  opacity: 0; transform: scale(0.3);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+  z-index: 1; pointer-events: none;
+}
+#g3-sun.visible { opacity: 1; transform: scale(1); }
+#g3-cloud-wrap {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  margin-top: clamp(5px, 2vh, 20px); z-index: 5; cursor: pointer; user-select: none;
+}
+.g3-cloud-half {
+  font-size: clamp(6rem, 18vw, 10rem); line-height: 1;
+  filter: drop-shadow(0 8px 15px rgba(0,0,0,0.1));
+  transition: transform 0.15s ease, opacity 0.8s ease;
+}
+.g3-cloud-half.left { clip-path: inset(0 50% 0 0); position: absolute; }
+.g3-cloud-half.right { clip-path: inset(0 0 0 50%); }
+#g3-cloud-wrap.bounce .g3-cloud-half { animation: cloudBounce 0.4s ease; }
+@keyframes cloudBounce {
+  0% { transform: scale(1); }
+  15% { transform: scale(0.85) translateY(8px); }
+  40% { transform: scale(1.08) translateY(-12px); }
+  60% { transform: scale(0.97) translateY(3px); }
+  80% { transform: scale(1.02) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+#g3-cloud-wrap.split .g3-cloud-half.left { transform: translateX(-80px) !important; opacity: 0; }
+#g3-cloud-wrap.split .g3-cloud-half.right { transform: translateX(80px) !important; opacity: 0; }
+#g3-cloud-wrap.disabled { pointer-events: none; }
+#g3-rain-zone {
+  position: relative; width: clamp(160px, 50vw, 260px); height: clamp(150px, 35vh, 300px);
+  overflow: visible; z-index: 4; margin-top: -15px;
+}
+.raindrop {
+  position: absolute; top: 0; font-size: clamp(1.5rem, 4vw, 2.2rem);
+  animation: rainFall 1.5s ease-in forwards; pointer-events: none;
+}
+@keyframes rainFall {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  70% { opacity: 0.9; }
+  100% { transform: translateY(280px) scale(0.7); opacity: 0; }
+}
+#g3-result-num {
+  font-size: clamp(7rem, 22vw, 12rem); color: #3a86ff; cursor: pointer;
+  animation: bigPulse 0.8s ease infinite alternate; z-index: 20;
+}
+@keyframes bigPulse { 0%{ transform: scale(1); } 100%{ transform: scale(1.08); } }
+
+/* ── 게임 4 ── */
+#g4-target-card {
+  font-size: clamp(4rem, 12vw, 8rem); color: #1a535c; background: white;
+  border: 5px solid #3a86ff; border-radius: 20px;
+  padding: 5px 35px; margin-bottom: clamp(15px, 4vh, 40px);
+  box-shadow: 0 6px 0 #2a6bbf, 0 10px 25px rgba(58,134,255,0.2);
+  min-width: 100px; text-align: center; line-height: 1.2;
+}
+#g4-line-wrapper { position: relative; width: 92%; max-width: 800px; height: clamp(100px, 18vh, 150px); }
+#g4-ticks { display: flex; width: 100%; height: 100%; align-items: flex-end; }
+.tick-unit { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; height: clamp(60px, 12vh, 100px); }
+.line-seg { position: absolute; bottom: clamp(32px, 6vh, 55px); left: 0; width: 100%; height: clamp(4px, 0.8vh, 6px); background: #3a86ff; }
+.tick-bar { width: clamp(4px, 0.8vw, 6px); height: clamp(18px, 4vh, 30px); background: #3a86ff; position: absolute; bottom: clamp(22px, 5vh, 40px); }
+.tick-unit span { margin-top: clamp(42px, 9vh, 72px); font-size: clamp(1.2rem, 3.5vw, 2.5rem); color: #3a86ff; }
+#g4-rabbit { font-size: clamp(3rem, 8vw, 5rem); position: absolute; bottom: clamp(36px, 7vh, 60px); left: 0%; transform: translateX(-50%) scaleX(-1); transition: left 0.3s linear; }
+.jump-anim { animation: rabbitJump 0.3s ease-out; }
+@keyframes rabbitJump { 0%, 100% { bottom: clamp(36px, 7vh, 60px); } 50% { bottom: clamp(80px, 16vh, 135px); } }
+#g4-jump-btn { font-size: clamp(1.3rem, 4vw, 2rem); padding: 14px 40px; margin-top: clamp(12px, 3vh, 30px); }
+#g4-jump-btn:disabled { background: #ccc; box-shadow: 0 5px 0 #aaa; cursor: not-allowed; }
+
+/* ── 게임 5 ── */
+#game5 { padding: 10px; }
+#g5-container { border: 5px dashed #4ecdc4; background: white; border-radius: 20px; position: relative; }
+#g5-canvas { width: clamp(250px, 60vmin, 400px); height: clamp(250px, 60vmin, 400px); display: block; }
+#g5-target-display { font-size: clamp(1.4rem, 4vw, 3rem); color: #1a535c; margin-bottom: 4px; text-align: center; }
+#g5-btn-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+#g5-clear-btn { background: #ff6b6b; box-shadow: 0 5px 0 #d94e4e; }
+#g5-next-btn:disabled { background: #ccc; box-shadow: 0 5px 0 #aaa; cursor: not-allowed; }
+#g5-status { font-size: clamp(1rem, 3vw, 1.5rem); margin-top: 6px; min-height: 1.8rem; color: #ff6b6b; text-align: center; }
+
+/* ── 승리 ── */
+#victory-overlay { position: absolute; top:0; left:0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 200; display: flex; align-items: center; justify-content: center; }
+#victory-text { font-size: clamp(3rem, 10vw, 5rem); color: #ff6b6b; animation: bigPulse 0.6s ease infinite alternate; }
+
+/* ── 가로 모드 & 작은 높이 ── */
+@media (orientation: landscape) and (max-height: 500px) {
+  #g1-container { height: 85%; max-height: none; }
+  #g1-number { font-size: 5rem; }
+  #g3-card { font-size: 3.5rem; padding: 2px 20px; }
+  #g3-cloud-wrap { margin-top: 5px; }
+  .g3-cloud-half { font-size: 5rem; }
+  #g3-rain-zone { height: 100px; }
+  #g4-target-card { font-size: 4rem; margin-bottom: 10px; padding: 4px 25px; }
+  #g4-jump-btn { margin-top: 8px; padding: 10px 30px; }
+  #g5-canvas { width: 220px; height: 220px; }
+}
+
+/* 큰 태블릿 / PC */
+@media (min-width: 1024px) {
+  .menu-grid { max-width: 450px; }
+  .menu-grid button { font-size: 1.5rem; padding: 16px 30px; }
+  #g2-monster { font-size: 10rem; }
+  .food { font-size: 3rem; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="home" class="screen">
+    <h1>수의 기초 개념 1탄</h1>
+    <div class="menu-grid">
+      <button onclick="startGame(1)">1. 떨어지는 숫자</button>
+      <button onclick="startGame(2)">2. 괴물 먹이 주기</button>
+      <button onclick="startGame(3)">3. 구름 빗방울</button>
+      <button onclick="startGame(4)">4. 수직선 놀이</button>
+      <button onclick="startGame(5)">5. 숫자 쓰기</button>
+    </div>
+  </div>
+
+  <!-- 게임 1 -->
+  <div id="game1" class="screen hidden">
+    <div id="g1-container">
+      <div id="g1-left"><div id="g1-number" class="hidden"></div></div>
+      <div id="g1-right"><div id="g1-dots"></div></div>
+    </div>
+  </div>
+
+  <!-- 게임 2 -->
+  <div id="game2" class="screen hidden">
+    <div class="g2-container">
+      <div id="g2-main-area">
+        <div id="g2-monster-zone">
+          <div id="g2-target-num"></div>
+          <div id="g2-monster">👹</div>
+        </div>
+        <div id="g2-dot-zone"><div id="g2-dots"></div></div>
+      </div>
+      <div id="g2-food-area"></div>
+      <div id="g2-flower-layer"></div>
+    </div>
+  </div>
+
+  <!-- 게임 3 -->
+  <div id="game3" class="screen hidden">
+    <div id="g3-top">
+      <div id="g3-card"></div>
+      <div id="g3-click-count"></div>
+    </div>
+    <div id="g3-scene">
+      <div id="g3-sun">☀️</div>
+      <div id="g3-cloud-wrap" onclick="handleG3Cloud()">
+        <div class="g3-cloud-half left">☁️</div>
+        <div class="g3-cloud-half right">☁️</div>
+      </div>
+      <div id="g3-rain-zone"></div>
+    </div>
+    <div id="g3-result-num" class="hidden" onclick="handleG3Result()"></div>
+  </div>
+
+  <!-- 게임 4 -->
+  <div id="game4" class="screen hidden">
+    <div id="g4-target-card"></div>
+    <div id="g4-line-wrapper">
+      <div id="g4-ticks">
+        <div class="tick-unit" data-val="0"><div class="line-seg"></div><div class="tick-bar"></div><span>0</span></div>
+        <div class="tick-unit" data-val="1"><div class="line-seg"></div><div class="tick-bar"></div><span>1</span></div>
+        <div class="tick-unit" data-val="2"><div class="line-seg"></div><div class="tick-bar"></div><span>2</span></div>
+        <div class="tick-unit" data-val="3"><div class="line-seg"></div><div class="tick-bar"></div><span>3</span></div>
+        <div class="tick-unit" data-val="4"><div class="line-seg"></div><div class="tick-bar"></div><span>4</span></div>
+        <div class="tick-unit" data-val="5"><div class="line-seg"></div><div class="tick-bar"></div><span>5</span></div>
+        <div class="tick-unit" data-val="6"><div class="line-seg"></div><div class="tick-bar"></div><span>6</span></div>
+        <div class="tick-unit" data-val="7"><div class="line-seg"></div><div class="tick-bar"></div><span>7</span></div>
+        <div class="tick-unit" data-val="8"><div class="line-seg"></div><div class="tick-bar"></div><span>8</span></div>
+        <div class="tick-unit" data-val="9"><div class="line-seg"></div><div class="tick-bar"></div><span>9</span></div>
+      </div>
+      <div id="g4-rabbit">🐇</div>
+    </div>
+    <button id="g4-jump-btn" onclick="g4Jump()">점프!</button>
+  </div>
+
+  <!-- 게임 5 -->
+  <div id="game5" class="screen hidden">
+    <div id="g5-target-display"></div>
+    <div id="g5-container"><canvas id="g5-canvas" width="400" height="400"></canvas></div>
+    <div id="g5-btn-row">
+      <button id="g5-clear-btn" onclick="g5Clear()">🧹 모두 지우기</button>
+      <button id="g5-next-btn" onclick="g5Check()" disabled>✅ 확인하기</button>
+    </div>
+    <div id="g5-status"></div>
+  </div>
+
+  <div id="victory-overlay" class="hidden"><h1 id="victory-text">멋져!</h1></div>
+</div>
+
+<script>
+let g1Req, g1Pool, g1Current, g1Clicks, g1Y;
+const screens = ['home','game1','game2','game3','game4','game5'];
+
+function showScreen(id) {
+  screens.forEach(s => document.getElementById(s).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+function goHome() { cancelAnimationFrame(g1Req); showScreen('home'); }
+
+function showVictory(msg, effect, callback) {
+  const o = document.getElementById('victory-overlay');
+  document.getElementById('victory-text').innerText = msg;
+  o.classList.remove('hidden');
+  if (effect === 'firework') confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+  else confetti({ particleCount: 150, spread: 180, origin: { y: 0.6 }, colors: ['#ff7096','#fbb1bd'] });
+  setTimeout(() => { o.classList.add('hidden'); goHome(); if (callback) callback(); }, 3000);
+}
+
+/* ═══════════════ 게임 1 ═══════════════ */
+function startG1() { g1Pool = [1,2,3,4,5,6,7,8,9]; g1Pool.sort(() => Math.random() - 0.5); nextG1(); }
+function nextG1() {
+  if (g1Pool.length === 0) return showVictory('멋져!','firework');
+  g1Current = g1Pool.pop(); g1Clicks = 0;
+  const container = document.getElementById('g1-left');
+  const maxH = container.offsetHeight;
+  g1Y = -120;
+  const el = document.getElementById('g1-number');
+  el.innerText = g1Current; el.classList.remove('hidden');
+  document.getElementById('g1-dots').innerHTML = '';
+  el.onpointerdown = () => {
+    g1Clicks++;
+    let d = document.createElement('div'); d.className = 'dot';
+    document.getElementById('g1-dots').appendChild(d);
+    if (g1Clicks >= g1Current) { el.classList.add('hidden'); cancelAnimationFrame(g1Req); setTimeout(nextG1, 600); }
+  };
+  (function anim() {
+    g1Y += 0.8;
+    if (g1Y > maxH) g1Y = -120;
+    el.style.top = g1Y + 'px';
+    g1Req = requestAnimationFrame(anim);
+  })();
+}
+
+/* ═══════════════ 게임 2 ═══════════════ */
+const MONSTERS = [
+  '👹','👺','👻','👽','👾','🤖','😈','💀','🎃','🧛',
+  '🧟','🧙','🧌','🦇','🐲','🐉','🦖','🦕','🐊','🦂',
+  '🕷️','🐙','🦑','🦈','🐍','🦎','🐸','🐺','🦍','🐗',
+  '🦁','🐯','🐻','🦊','🐨','🦝','🦥','🦫','🦬','🦣',
+  '🐳','🐋','🦧','🦜','🦅','🦉','🦚','🦩','🐓','🐢'
+];
+let g2Success, g2Target, g2Eaten, g2Done;
+
+function startG2() { g2Success = 0; nextG2(); }
+function nextG2() {
+  if (g2Success >= 5) return showVictory('참 잘했어요!','flower');
+  g2Target = Math.floor(Math.random() * 9) + 1; g2Eaten = 0; g2Done = false;
+  document.getElementById('g2-target-num').innerText = g2Target;
+  document.getElementById('g2-dots').innerHTML = '';
+  document.getElementById('g2-monster').innerText = MONSTERS[Math.floor(Math.random() * MONSTERS.length)];
+  document.getElementById('g2-flower-layer').innerHTML = '';
+  const area = document.getElementById('g2-food-area'); area.innerHTML = '';
+  const foodEmoji = ['🍎','🍌','🍕','🍩','🍓','🍇','🍪','🧁','🍰'];
+  for (let i = 0; i < g2Target; i++) {
+    let f = document.createElement('div'); f.className = 'food';
+    f.innerText = foodEmoji[i % foodEmoji.length];
+    setupDrag(f); area.appendChild(f);
+  }
+}
+
+function launchFlowerRain() {
+  const flowers = ['🌸','🌺','🌼','🏵️','💮','🌷','🌹','🌻'];
+  const layer = document.getElementById('g2-flower-layer');
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => {
+      const f = document.createElement('div');
+      f.className = 'flower-rain';
+      f.innerText = flowers[Math.floor(Math.random() * flowers.length)];
+      f.style.left = Math.random() * 100 + '%';
+      f.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+      f.style.fontSize = (1.5 + Math.random() * 2) + 'rem';
+      layer.appendChild(f);
+      f.addEventListener('animationend', () => f.remove());
+    }, i * 80);
+  }
+}
+
+function setupDrag(el) {
+  el.onpointerdown = (e) => {
+    if (g2Done) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const rect = el.getBoundingClientRect();
+    el.classList.add('dragging');
+    el.style.left = rect.left + 'px'; el.style.top = rect.top + 'px'; el.style.width = rect.width + 'px';
+    el.onpointermove = (ev) => {
+      const nx = Math.max(0, Math.min(window.innerWidth - 50, ev.clientX - 25));
+      const ny = Math.max(0, Math.min(window.innerHeight - 50, ev.clientY - 25));
+      el.style.left = nx + 'px'; el.style.top = ny + 'px';
+    };
+    el.onpointerup = (ev) => {
+      el.onpointermove = null; el.classList.remove('dragging');
+      let m = document.getElementById('g2-monster').getBoundingClientRect();
+      if (ev.clientX > m.left && ev.clientX < m.right && ev.clientY > m.top && ev.clientY < m.bottom) {
+        el.remove(); g2Eaten++;
+        const mon = document.getElementById('g2-monster');
+        mon.classList.remove('chomp'); void mon.offsetWidth; mon.classList.add('chomp');
+        let d = document.createElement('div'); d.className = 'dot'; d.style.width = '30px'; d.style.height = '30px';
+        document.getElementById('g2-dots').appendChild(d);
+        if (g2Eaten >= g2Target) { g2Done = true; g2Success++; launchFlowerRain(); setTimeout(nextG2, 2000); }
+      } else { el.style.position = ''; el.style.left = ''; el.style.top = ''; el.style.width = ''; }
+    };
+  };
+}
+
+/* ═══════════════ 게임 3 ═══════════════ */
+let g3Round, g3Target, g3Clicks;
+
+function startG3() { g3Round = 0; nextG3(); }
+function nextG3() {
+  if (g3Round >= 5) return showVictory('최고예요!','firework');
+  g3Target = Math.floor(Math.random() * 9) + 1; g3Clicks = 0;
+  document.getElementById('g3-card').innerText = g3Target;
+  document.getElementById('g3-click-count').innerText = '0 / ' + g3Target;
+  document.getElementById('g3-rain-zone').innerHTML = '';
+  document.getElementById('g3-result-num').classList.add('hidden');
+  const wrap = document.getElementById('g3-cloud-wrap');
+  wrap.classList.remove('split', 'disabled', 'bounce');
+  document.getElementById('g3-sun').classList.remove('visible');
+  document.getElementById('g3-top').style.display = '';
+  document.getElementById('g3-scene').style.display = '';
+}
+
+function handleG3Cloud() {
+  if (g3Clicks >= g3Target) return;
+  g3Clicks++;
+  document.getElementById('g3-click-count').innerText = g3Clicks + ' / ' + g3Target;
+  const wrap = document.getElementById('g3-cloud-wrap');
+  wrap.classList.remove('bounce'); void wrap.offsetWidth; wrap.classList.add('bounce');
+  const zone = document.getElementById('g3-rain-zone');
+  const drop = document.createElement('div');
+  drop.className = 'raindrop'; drop.innerText = '💧';
+  const zoneW = zone.offsetWidth; const cx = zoneW / 2; const spread = Math.min(140, zoneW * 0.7);
+  drop.style.left = (cx - spread / 2 + Math.random() * spread) + 'px';
+  zone.appendChild(drop);
+  if (g3Clicks >= g3Target) {
+    wrap.classList.add('disabled');
+    setTimeout(() => { wrap.classList.add('split'); document.getElementById('g3-sun').classList.add('visible'); }, 500);
+    setTimeout(() => {
+      document.getElementById('g3-top').style.display = 'none';
+      document.getElementById('g3-scene').style.display = 'none';
+      const result = document.getElementById('g3-result-num');
+      result.innerText = g3Target; result.classList.remove('hidden');
+    }, 2200);
+  }
+}
+
+function handleG3Result() {
+  confetti({ particleCount: 100, spread: 60, origin: { y: 0.5 } });
+  g3Round++; setTimeout(nextG3, 800);
+}
+
+/* ═══════════════ 게임 4 ═══════════════ */
+let g4T, g4P, g4Round;
+
+function startG4() { g4Round = 0; nextG4Round(); }
+function nextG4Round() {
+  if (g4Round >= 5) return showVictory('참 잘했어요!','firework');
+  g4Round++;
+  g4T = Math.floor(Math.random() * 9) + 1; g4P = 0;
+  document.getElementById('g4-target-card').innerText = g4T;
+  document.getElementById('g4-jump-btn').disabled = false;
+  updateRabbit();
+}
+function g4Jump() {
+  if (g4P >= g4T) return;
+  if (g4P < 9) {
+    g4P++;
+    let r = document.getElementById('g4-rabbit');
+    r.classList.remove('jump-anim'); void r.offsetWidth; r.classList.add('jump-anim');
+    updateRabbit();
+    if (g4P === g4T) {
+      document.getElementById('g4-jump-btn').disabled = true;
+      confetti({ particleCount: 80, spread: 50, origin: { y: 0.7 } });
+      setTimeout(nextG4Round, 1200);
+    }
+  }
+}
+function updateRabbit() {
+  const units = document.querySelectorAll('.tick-unit');
+  const targetUnit = units[g4P];
+  const wrapperRect = document.getElementById('g4-line-wrapper').getBoundingClientRect();
+  const unitRect = targetUnit.getBoundingClientRect();
+  document.getElementById('g4-rabbit').style.left = (unitRect.left - wrapperRect.left + unitRect.width / 2) + 'px';
+}
+window.addEventListener('resize', () => {
+  if (!document.getElementById('game4').classList.contains('hidden')) updateRabbit();
+});
+
+/* ═══════════════ 게임 5 ═══════════════ */
+let g5P, g5C, drawing = false, g5HasDrawn = false;
+const cvs = document.getElementById('g5-canvas'); const ctx = cvs.getContext('2d');
+const g5Mask = document.createElement('canvas');
+g5Mask.width = 400; g5Mask.height = 400;
+const g5MaskCtx = g5Mask.getContext('2d');
+let g5MaskData = null;
+
+function startG5() { g5P = [1,2,3,4,5,6,7,8,9]; g5P.sort(() => Math.random() - 0.5); drawG5(); }
+function drawG5() {
+  if (g5P.length === 0) return showVictory('완성!','firework');
+  g5C = g5P.pop(); g5HasDrawn = false;
+  ctx.clearRect(0, 0, 400, 400);
+  g5MaskCtx.clearRect(0, 0, 400, 400);
+  g5MaskCtx.font = '300px Jua'; g5MaskCtx.fillStyle = '#000';
+  g5MaskCtx.textAlign = 'center'; g5MaskCtx.textBaseline = 'middle';
+  g5MaskCtx.fillText(g5C, 200, 220);
+  g5MaskData = g5MaskCtx.getImageData(0, 0, 400, 400);
+  ctx.font = '300px Jua'; ctx.fillStyle = '#e0e0e0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(g5C, 200, 220);
+  document.getElementById('g5-target-display').innerText = '✏️ 숫자 ' + g5C + ' 을(를) 따라 써 보세요';
+  document.getElementById('g5-next-btn').disabled = true;
+  document.getElementById('g5-status').innerText = '';
+}
+
+function isInsideMask(x, y) {
+  if (!g5MaskData) return false;
+  const px = Math.round(x), py = Math.round(y);
+  if (px < 0 || px >= 400 || py < 0 || py >= 400) return false;
+  return g5MaskData.data[(py * 400 + px) * 4 + 3] > 30;
+}
+
+function g5Clear() {
+  ctx.clearRect(0, 0, 400, 400);
+  ctx.font = '300px Jua'; ctx.fillStyle = '#e0e0e0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(g5C, 200, 220);
+  g5HasDrawn = false;
+  document.getElementById('g5-next-btn').disabled = true;
+  document.getElementById('g5-status').innerText = '';
+}
+
+function g5Check() {
+  const data = ctx.getImageData(0, 0, 400, 400).data;
+  let guidePixels = 0, overlapPixels = 0, userRedPixels = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const isGuide = g5MaskData.data[i + 3] > 50;
+    const isRed = data[i] > 200 && data[i + 1] < 150 && data[i + 2] < 150 && data[i + 3] > 100;
+    if (isGuide) guidePixels++;
+    if (isRed) userRedPixels++;
+    if (isGuide && isRed) overlapPixels++;
+  }
+  if (userRedPixels < 200) { document.getElementById('g5-status').innerText = '조금 더 써 보세요!'; return; }
+  if (guidePixels > 0 && overlapPixels / guidePixels >= 0.15) {
+    document.getElementById('g5-status').innerText = '잘 썼어요! 👏';
+    document.getElementById('g5-status').style.color = '#4ecdc4';
+    confetti({ particleCount: 80, spread: 50, origin: { y: 0.6 } });
+    document.getElementById('g5-next-btn').disabled = true;
+    setTimeout(() => { document.getElementById('g5-status').style.color = '#ff6b6b'; drawG5(); }, 1500);
+  } else {
+    document.getElementById('g5-status').innerText = '다시 한번 써 보세요!';
+    setTimeout(g5Clear, 1200);
+  }
+}
+
+cvs.onpointerdown = (e) => {
+  let r = cvs.getBoundingClientRect();
+  const cx = (e.clientX - r.left) * (400 / r.width), cy = (e.clientY - r.top) * (400 / r.height);
+  if (!isInsideMask(cx, cy)) return;
+  drawing = true; g5HasDrawn = true;
+  document.getElementById('g5-next-btn').disabled = false;
+  ctx.beginPath(); ctx.lineWidth = 20; ctx.lineCap = 'round'; ctx.strokeStyle = '#ff6b6b';
+  ctx.moveTo(cx, cy);
+};
+cvs.onpointermove = (e) => {
+  if (!drawing) return;
+  let r = cvs.getBoundingClientRect();
+  const cx = (e.clientX - r.left) * (400 / r.width), cy = (e.clientY - r.top) * (400 / r.height);
+  if (!isInsideMask(cx, cy)) { drawing = false; return; }
+  ctx.lineTo(cx, cy); ctx.stroke();
+};
+cvs.onpointerup = () => drawing = false;
+cvs.onpointerleave = () => drawing = false;
+
+/* ═══════════════ 라우터 ═══════════════ */
+function startGame(n) {
+  showScreen('game' + n);
+  if (n === 1) startG1(); if (n === 2) startG2(); if (n === 3) startG3();
+  if (n === 4) startG4(); if (n === 5) startG5();
+}
+</script>
+</body>
+</html>
